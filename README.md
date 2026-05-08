@@ -12,14 +12,16 @@ A **cognitive memory enhancement layer** that plugs into existing AI agents to p
 
 ✓ Semantic memory (embeddings-based retrieval)  
 ✓ Procedural memory (reusable workflows)  
+✓ **Skills System** (transform experience into reusable procedures)  
 ✓ Reflection loops (extract learnings after tasks)  
 ✓ Hybrid search (70% semantic + 30% full-text)  
 ✓ Automatic deduplication (>75% similarity)  
+✓ Pattern detection (suggest skill creation)  
 ✓ Memory statistics tracking  
 ✓ File-based vault (git-friendly)  
 ✓ API + direct vault access  
 
-Not a framework, not a runtime — **just memory**.
+Not a framework, not a runtime — **just memory that makes you smarter**.
 
 ---
 
