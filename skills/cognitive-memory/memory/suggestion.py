@@ -1,56 +1,62 @@
+"""Skill suggestion engine - detects patterns and recommends skill creation."""
+
 from collections import Counter
 from datetime import datetime, timedelta
 from pathlib import Path
 import json
 
 
-class PatternDetector:
-    """Simple pattern detection without ML complexity.
+class SkillSuggestionEngine:
+    """Pattern detection for skill creation suggestions.
 
-    Identifies when the agent repeats similar tasks -> suggests skill creation.
+    Identifies repeated task patterns and suggests creating reusable skills.
+    Uses simple execution logging without ML complexity.
     """
 
     def __init__(self, execution_log_file="execution_log.json"):
         self.log_file = Path(execution_log_file)
-        self.min_repetitions = 3  # Need 3+ similar executions to suggest skill
+        self.min_repetitions = 3
 
-    def log_execution(self, task_name: str, context: str, result: dict, success: bool = True):
-        """Log an agent execution.
+    def log_execution(self, task: str, context: str, result: dict, success: bool = True):
+        """Log an execution for pattern detection.
 
         Args:
-            task_name: Name of the task executed
-            context: Description of what was done
-            result: The result/output
-            success: Whether execution was successful
+            task: Task identifier
+            context: What was done
+            result: Result dictionary
+            success: Whether execution succeeded
         """
         entry = {
             "timestamp": datetime.now().isoformat(),
-            "task": task_name,
+            "task": task,
             "context": context,
             "success": success,
-            "result_summary": str(result)[:200]  # Just summary
+            "result_summary": str(result)[:200]
         }
 
-        # Load existing log
         logs = self._load_logs()
         logs.append(entry)
-
-        # Keep only last 100 executions (prevent unbounded growth)
-        logs = logs[-100:]
+        logs = logs[-100:]  # Keep only last 100
 
         self.log_file.write_text(json.dumps(logs, indent=2))
 
-    def suggest_skill_creation(self, time_window_days=7) -> list:
-        """Detect repeated patterns and suggest skill creation.
+    def get_suggestions(self, min_repetitions: int = None, time_window_days: int = 7) -> list:
+        """Get skill creation suggestions based on repeated patterns.
 
-        Returns: List of suggested skills with confidence.
+        Args:
+            min_repetitions: Minimum executions to suggest (uses 3 if not specified)
+            time_window_days: Look back this many days
+
+        Returns: List of skill suggestions
         """
+        if min_repetitions is None:
+            min_repetitions = self.min_repetitions
+
         logs = self._load_logs()
 
         if not logs:
             return []
 
-        # Filter by time window
         cutoff_time = datetime.now() - timedelta(days=time_window_days)
         recent_logs = []
 
@@ -62,14 +68,11 @@ class PatternDetector:
             except:
                 pass
 
-        # Count task occurrences
         task_counts = Counter(log["task"] for log in recent_logs)
-
-        # Find candidates (executed 3+ times, all successful)
         suggestions = []
 
         for task, count in task_counts.most_common():
-            if count >= self.min_repetitions:
+            if count >= min_repetitions:
                 task_logs = [log for log in recent_logs if log["task"] == task]
                 success_rate = sum(1 for log in task_logs if log["success"]) / len(task_logs)
 
@@ -85,20 +88,26 @@ class PatternDetector:
 
         return sorted(suggestions, key=lambda x: x["repetitions"], reverse=True)
 
-    def find_similar_patterns(self, current_task: str, similarity_threshold=0.6) -> list:
-        """Find past executions similar to current task.
+    def find_similar_patterns(self, query: str, similarity_threshold: float = 0.6) -> list:
+        """Find past executions similar to a query.
 
-        Simple text similarity - not ML, just keyword overlap.
+        Uses simple keyword overlap (Jaccard similarity).
+
+        Args:
+            query: Query string
+            similarity_threshold: Minimum similarity (0-1)
+
+        Returns: List of similar past tasks
         """
         logs = self._load_logs()
 
         if not logs:
             return []
 
-        current_words = set(current_task.lower().split())
+        current_words = set(query.lower().split())
         similar = []
 
-        for log in logs[-20:]:  # Check last 20 executions only
+        for log in logs[-20:]:  # Check last 20 only
             task_words = set(log["task"].lower().split())
 
             if task_words and current_words:
@@ -116,7 +125,7 @@ class PatternDetector:
         return similar
 
     def get_execution_summary(self) -> dict:
-        """Get summary statistics of executions."""
+        """Get summary of executions and success rates."""
         logs = self._load_logs()
 
         if not logs:
@@ -150,7 +159,30 @@ class PatternDetector:
             }
         }
 
-    # Helper methods
+    def find_duplicate_skills(self, skills: list, threshold: float = 0.85) -> list:
+        """Find potentially duplicate skills in a list.
+
+        Args:
+            skills: List of skill dicts with 'name' and optionally 'steps'
+            threshold: Similarity threshold
+
+        Returns: List of potential duplicates
+        """
+        duplicates = []
+
+        for i, skill1 in enumerate(skills):
+            for skill2 in skills[i+1:]:
+                similarity = self._similarity_score(skill1, skill2)
+                if similarity >= threshold:
+                    duplicates.append({
+                        "skill1": skill1.get("name"),
+                        "skill2": skill2.get("name"),
+                        "similarity": f"{similarity*100:.0f}%"
+                    })
+
+        return duplicates
+
+    # ============= HELPERS =============
 
     def _load_logs(self) -> list:
         """Load execution logs from file."""
@@ -162,59 +194,17 @@ class PatternDetector:
         return []
 
     def _task_to_skill_name(self, task: str) -> str:
-        """Convert task name to potential skill name."""
-        # Remove common prefixes and clean up
+        """Convert task name to skill name."""
         task = task.replace("_", " ").replace("-", " ")
         return task.title()
 
+    def _similarity_score(self, skill1: dict, skill2: dict) -> float:
+        """Calculate similarity between two skills (0-1)."""
+        words1 = set((skill1.get("name", "") + " " + " ".join(skill1.get("steps", []))).lower().split())
+        words2 = set((skill2.get("name", "") + " " + " ".join(skill2.get("steps", []))).lower().split())
 
-if __name__ == "__main__":
-    detector = PatternDetector()
+        if not words1 or not words2:
+            return 0.0
 
-    # Demo: Log some executions
-    detector.log_execution(
-        task_name="optimize_queries",
-        context="Found N+1 query pattern in user list",
-        result={"improvement": "10x faster", "queries": "from 101 to 2"},
-        success=True
-    )
-
-    detector.log_execution(
-        task_name="optimize_queries",
-        context="Fixed slow dashboard query with batch loading",
-        result={"improvement": "50x faster", "queries": "from 51 to 2"},
-        success=True
-    )
-
-    detector.log_execution(
-        task_name="optimize_queries",
-        context="Added indexes to frequently filtered columns",
-        result={"improvement": "8x faster", "queries": "optimized with index"},
-        success=True
-    )
-
-    detector.log_execution(
-        task_name="code_review",
-        context="Reviewed pull request for performance issues",
-        result={"approved": True, "comments": 3},
-        success=True
-    )
-
-    # Demo: Get suggestions
-    print("=== Suggestions ===")
-    suggestions = detector.suggest_skill_creation()
-    for suggestion in suggestions:
-        print(f"\n{suggestion['recommendation']}")
-        print(f"Suggested skill: {suggestion['suggested_skill_name']}")
-
-    # Demo: Find similar patterns
-    print("\n\n=== Similar Patterns ===")
-    similar = detector.find_similar_patterns("optimize database")
-    for pattern in similar:
-        print(f"\n{pattern['past_task']} ({pattern['similarity']} similar)")
-        print(f"  Success: {pattern['success']}")
-
-    # Demo: Summary
-    print("\n\n=== Summary ===")
-    summary = detector.get_execution_summary()
-    print(json.dumps(summary, indent=2))
+        overlap = len(words1 & words2) / len(words1 | words2)
+        return overlap

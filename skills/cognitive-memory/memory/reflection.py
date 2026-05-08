@@ -1,30 +1,84 @@
-from .api import CognitiveMemoryAPI
+"""Reflection system - consolidate learnings into knowledge and skills."""
+
+from datetime import datetime
+from pathlib import Path
+
+from .yaml_utils import build_frontmatter
 
 
-def save_reflection_demo():
-    """Demo: Save a reflection after task completion."""
-    api = CognitiveMemoryAPI()
+class ReflectionEngine:
+    """Process reflections on completed work.
 
-    workflow_summary = """
-Completed a code review session with focus on performance optimization.
-Reviewed 3 pull requests, identified bottlenecks in database queries,
-and documented best practices for team.
-"""
+    Extracts learnings, identifies reusable patterns, and optionally creates skills.
+    """
 
-    extraction = """
-Pattern: When reviewing code, always check database query complexity first.
-N+1 queries are the most common performance issue in modern applications.
-Adding indexes and query optimization can yield 10-100x improvements.
-Recommendation: Create a checklist for future code reviews.
-"""
+    def __init__(self, vault_path: str = "vault"):
+        self.vault_path = Path(vault_path)
+        self.learnings_dir = self.vault_path / "learnings"
+        self.learnings_dir.mkdir(parents=True, exist_ok=True)
 
-    result = api.reflect(workflow_summary, extraction, memory_type="learning")
+    def reflect(
+        self,
+        input_text: str,
+        output_text: str,
+        failure_points: str = None,
+        reusable_pattern: str = None,
+        candidate_skill: bool = False
+    ) -> dict:
+        """Process a reflection on completed work.
 
-    print(f"Reflection saved: {result}")
+        Args:
+            input_text: What was requested
+            output_text: What was delivered
+            failure_points: What went wrong or could improve
+            reusable_pattern: Pattern that could become a skill
+            candidate_skill: Should this become a skill?
 
-    stats = api.get_stats()
-    print(f"Memory Stats: {stats}")
+        Returns: Reflection save result
+        """
+        frontmatter_data = {
+            "type": "reflection",
+            "created": datetime.now().isoformat(),
+            "candidate_skill": candidate_skill,
+            "pattern": reusable_pattern or "none"
+        }
 
+        frontmatter = build_frontmatter(frontmatter_data)
 
-if __name__ == "__main__":
-    save_reflection_demo()
+        # Build reflection content
+        content = frontmatter + "\n"
+        content += "## Input\n\n"
+        content += f"{input_text}\n\n"
+
+        content += "## Output\n\n"
+        content += f"{output_text}\n\n"
+
+        if failure_points:
+            content += "## What Could Improve\n\n"
+            content += f"{failure_points}\n\n"
+
+        if reusable_pattern:
+            content += "## Reusable Pattern\n\n"
+            content += f"{reusable_pattern}\n\n"
+
+            if candidate_skill:
+                content += "## Suggested Skill\n\n"
+                content += f"This could become a skill: **{reusable_pattern}**\n"
+
+        # Save reflection
+        timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        filename = f"{timestamp}_reflection"
+
+        file_path = self.learnings_dir / f"{filename}.md"
+        file_path.write_text(content)
+
+        result = {
+            "status": "reflected",
+            "path": str(file_path),
+            "candidate_skill": candidate_skill
+        }
+
+        if candidate_skill and reusable_pattern:
+            result["suggested_skill_name"] = reusable_pattern
+
+        return result
