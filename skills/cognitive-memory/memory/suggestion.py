@@ -159,17 +159,35 @@ class SkillSuggestionEngine:
             }
         }
 
-    def find_duplicate_skills(self, skills: list, threshold: float = 0.85) -> list:
+    def find_duplicate_skills(self, skills: list, threshold: float = 0.85,
+                             similarity_fn=None) -> list:
         """Find potentially duplicate skills in a list.
 
         Args:
             skills: List of skill dicts with 'name' and optionally 'steps'
             threshold: Similarity threshold
+            similarity_fn: Optional callable(text, candidates, threshold) -> list.
+                          When provided, delegates pairwise comparison.
 
         Returns: List of potential duplicates
         """
-        duplicates = []
+        if similarity_fn is not None:
+            duplicates = []
+            for i, skill1 in enumerate(skills):
+                t1 = self._skill_text(skill1)
+                others = [self._skill_text(s) for s in skills[i+1:]]
+                matches = similarity_fn(t1, others, threshold)
+                for m in matches:
+                    j = others.index(m["candidate"])
+                    duplicates.append({
+                        "skill1": skill1.get("name"),
+                        "skill2": skills[i+1+j].get("name"),
+                        "similarity": f"{m['similarity']*100:.0f}%"
+                    })
+            return duplicates
 
+        # Fallback: internal Jaccard
+        duplicates = []
         for i, skill1 in enumerate(skills):
             for skill2 in skills[i+1:]:
                 similarity = self._similarity_score(skill1, skill2)
@@ -179,8 +197,10 @@ class SkillSuggestionEngine:
                         "skill2": skill2.get("name"),
                         "similarity": f"{similarity*100:.0f}%"
                     })
-
         return duplicates
+
+    def _skill_text(self, skill: dict) -> str:
+        return (skill.get("name", "") + " " + " ".join(skill.get("steps", []))).strip()
 
     # ============= HELPERS =============
 

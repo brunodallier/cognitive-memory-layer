@@ -122,35 +122,51 @@ class SkillManager:
 
         return sorted(skills, key=lambda x: x["name"])
 
-    def find_similar_skills(self, query: str, threshold: float = 0.85) -> list:
+    def find_similar_skills(self, query: str, threshold: float = 0.85,
+                           similarity_fn=None) -> list:
         """Find skills similar to a query.
 
         Args:
             query: Search query
             threshold: Similarity threshold (0-1)
+            similarity_fn: Optional callable(text, candidates, threshold) -> list.
+                          When provided, delegates similarity logic (e.g. to decision_engine).
+                          When None, falls back to internal Jaccard.
 
-        Returns: List of similar skills
+        Returns: List of similar skills with name, similarity, steps
         """
-        query_words = set(query.lower().split())
-        similar = []
-
+        candidates = []
         for skill_file in self.skills_dir.glob("*.md"):
             if skill_file.name == "MOC.md":
                 continue
-
             skill = self._load_skill(skill_file.stem)
-            if not skill:
-                continue
+            if skill:
+                skill_text = (skill.get("title", "") + " " +
+                             skill.get("context", "") + " " +
+                             " ".join(skill.get("steps", [])))
+                candidates.append((skill, skill_text))
 
-            skill_text = (skill.get("title", "") + " " +
-                         skill.get("context", "") + " " +
-                         " ".join(skill.get("steps", []))).lower()
+        if similarity_fn is not None:
+            texts = [t for _, t in candidates]
+            matches = similarity_fn(query, texts, threshold)
+            similar = []
+            for m in matches:
+                idx = texts.index(m["candidate"])
+                skill = candidates[idx][0]
+                similar.append({
+                    "name": skill.get("title", "Unknown"),
+                    "similarity": f"{m['similarity']*100:.0f}%",
+                    "steps": len(skill.get("steps", []))
+                })
+            return similar
 
-            skill_words = set(skill_text.split())
-
+        # Fallback: internal Jaccard
+        query_words = set(query.lower().split())
+        similar = []
+        for skill, skill_text in candidates:
+            skill_words = set(skill_text.lower().split())
             if skill_words and query_words:
                 overlap = len(query_words & skill_words) / len(query_words | skill_words)
-
                 if overlap >= threshold:
                     similar.append({
                         "name": skill.get("title", "Unknown"),

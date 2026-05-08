@@ -1,8 +1,10 @@
-"""Cognitive Memory Layer - semantic memory system for AI agents.
+"""Cognitive Memory Layer - autonomous semantic memory for AI agents.
 
-Core entry point: MemoryOrchestrator
+Public entry point: MemoryOrchestrator
+Internal brain: MemoryDecisionEngine (exposed for advanced use)
 """
 
 from .orchestrator import MemoryOrchestrator
+from .decision_engine import MemoryDecisionEngine
 
-__all__ = ["MemoryOrchestrator"]
+__all__ = ["MemoryOrchestrator", "MemoryDecisionEngine"]
