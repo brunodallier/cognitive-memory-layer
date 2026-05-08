@@ -23,10 +23,15 @@ class MemoryStats:
             "saves": 0,
             "reflections": 0,
             "deduped": 0,
+            "skills_created": 0,
+            "skills_improved": 0,
+            "skills_applied": 0,
             "last_retrieval": None,
             "last_save": None,
             "last_reflection": None,
-            "memory_types": {}
+            "last_skill_created": None,
+            "memory_types": {},
+            "skill_metrics": {}
         }
 
     def record_retrieval(self, query: str, count: int):
@@ -48,6 +53,33 @@ class MemoryStats:
 
     def record_dedup(self):
         self.data["deduped"] += 1
+        self._save()
+
+    def record_skill_created(self, skill_name: str):
+        self.data["skills_created"] += 1
+        self.data["last_skill_created"] = datetime.now().isoformat()
+        if "skill_metrics" not in self.data:
+            self.data["skill_metrics"] = {}
+        self.data["skill_metrics"][skill_name] = {
+            "created": datetime.now().isoformat(),
+            "times_applied": 0,
+            "success_count": 0,
+            "versions": 1
+        }
+        self._save()
+
+    def record_skill_improved(self, skill_name: str):
+        self.data["skills_improved"] += 1
+        if skill_name in self.data.get("skill_metrics", {}):
+            self.data["skill_metrics"][skill_name]["versions"] += 1
+        self._save()
+
+    def record_skill_applied(self, skill_name: str, success: bool = True):
+        self.data["skills_applied"] += 1
+        if skill_name in self.data.get("skill_metrics", {}):
+            self.data["skill_metrics"][skill_name]["times_applied"] += 1
+            if success:
+                self.data["skill_metrics"][skill_name]["success_count"] += 1
         self._save()
 
     def _save(self):

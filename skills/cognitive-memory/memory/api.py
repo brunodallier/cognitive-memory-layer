@@ -10,12 +10,16 @@ from .config import (
     RETRIEVAL_LIMIT, SIMILARITY_THRESHOLD, VAULT_PATH
 )
 from .stats import MemoryStats
+from .skills import SkillManager
+from .pattern_detector import PatternDetector
 
 
 class CognitiveMemoryAPI:
     def __init__(self):
         self.model = SentenceTransformer(EMBEDDING_MODEL)
         self.stats = MemoryStats()
+        self.skills = SkillManager(VAULT_PATH)
+        self.patterns = PatternDetector()
 
     def _get_connection(self):
         return psycopg.connect(
@@ -221,3 +225,93 @@ class CognitiveMemoryAPI:
         """Generate Map of Content (index) for Obsidian vault."""
         from .obsidian import ObsidianFormatter
         return ObsidianFormatter.create_moc(VAULT_PATH)
+
+    # ============= SKILLS SYSTEM =============
+
+    def create_skill(self, name: str, context: str, steps: list, tools: list = None,
+                     patterns: list = None, limitations: str = None):
+        """Create a new reusable skill (version 1).
+
+        Args:
+            name: Skill name
+            context: When/why to use this skill
+            steps: List of steps to follow
+            tools: Optional tools needed
+            patterns: Optional patterns/approaches
+            limitations: Known limitations
+
+        Returns: Skill creation result
+        """
+        result = self.skills.create_skill(name, context, steps, tools, patterns, limitations)
+        self.stats.record_skill_created(name)
+        return result
+
+    def improve_skill(self, name: str, improvements: str, new_steps: list = None,
+                     new_patterns: list = None, new_limitations: str = None):
+        """Create an improved version of an existing skill.
+
+        Args:
+            name: Skill name to improve
+            improvements: What improved
+            new_steps: Optional updated steps
+            new_patterns: Optional updated patterns
+            new_limitations: Optional updated limitations
+
+        Returns: Improvement result
+        """
+        result = self.skills.improve_skill(name, improvements, new_steps, new_patterns, new_limitations)
+        self.stats.record_skill_improved(name)
+        return result
+
+    def apply_skill(self, name: str, log_execution: bool = True):
+        """Get and apply a skill.
+
+        Args:
+            name: Skill name to apply
+            log_execution: Whether to log as execution for pattern detection
+
+        Returns: Skill content ready to use
+        """
+        skill = self.skills.apply_skill(name)
+        self.stats.record_skill_applied(name)
+
+        if log_execution:
+            self.patterns.log_execution(
+                task_name=f"apply_skill_{name}",
+                context=f"Applied skill: {name}",
+                result={"steps": len(skill.get('steps', []))},
+                success=True
+            )
+
+        return skill
+
+    def list_skills(self):
+        """List all active skills."""
+        return self.skills.list_skills()
+
+    def get_skill_history(self, name: str):
+        """Get evolution history of a skill."""
+        return self.skills.get_skill_history(name)
+
+    def log_execution(self, task: str, context: str, result: dict, success: bool = True):
+        """Log an execution for pattern detection.
+
+        Args:
+            task: Task name
+            context: What was done
+            result: The result
+            success: Whether successful
+        """
+        self.patterns.log_execution(task, context, result, success)
+
+    def suggest_skills(self):
+        """Get suggestions for new skills based on patterns."""
+        return self.patterns.suggest_skill_creation()
+
+    def find_similar_tasks(self, task: str):
+        """Find similar past tasks."""
+        return self.patterns.find_similar_patterns(task)
+
+    def get_execution_summary(self):
+        """Get summary of all executions and patterns."""
+        return self.patterns.get_execution_summary()
