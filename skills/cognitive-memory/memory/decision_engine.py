@@ -262,7 +262,8 @@ class MemoryDecisionEngine:
                     content=reflection["output"],
                     memory_type="reflection",
                     title=f"Reflection: {reflection['input'][:50]}",
-                    summary=reflection["output"][:200]
+                    summary=reflection["output"][:200],
+                    importance=importance
                 )
                 decisions.append("save_to_memory")
             except Exception as e:
@@ -357,7 +358,8 @@ class MemoryDecisionEngine:
                     memory_type=type_hint,
                     title=event.get("title", content[:50]),
                     summary=event.get("summary", content[:200]),
-                    tags=event.get("tags", [])
+                    tags=event.get("tags", []),
+                    importance=importance
                 )
                 decisions.append("save_to_memory")
             except Exception as e:

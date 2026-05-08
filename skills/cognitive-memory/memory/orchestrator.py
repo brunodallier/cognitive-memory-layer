@@ -9,6 +9,7 @@ from .skills import SkillManager
 from .knowledge import KnowledgeLayer
 from .suggestion import SkillSuggestionEngine
 from .decision_engine import MemoryDecisionEngine
+from .metrics import MetricsDashboard
 from .config import VAULT_PATH
 
 
@@ -21,10 +22,10 @@ class MemoryOrchestrator:
 
     def __init__(self, vault_path: str = VAULT_PATH):
         self.memory = MemoryLayer()
-        # Share embed_model with SkillManager so skills get cached embeddings
+        # Share embed_model so skills + knowledge get cached embeddings
         embed_model = getattr(self.memory, "model", None)
         self.skills = SkillManager(vault_path, embed_model=embed_model)
-        self.knowledge = KnowledgeLayer(vault_path)
+        self.knowledge = KnowledgeLayer(vault_path, embed_model=embed_model)
         self.suggestion = SkillSuggestionEngine()
         self.decisions = MemoryDecisionEngine(
             memory=self.memory,
@@ -32,7 +33,19 @@ class MemoryOrchestrator:
             knowledge=self.knowledge,
             suggestion=self.suggestion
         )
+        self.metrics = MetricsDashboard(
+            memory=self.memory,
+            skills=self.skills,
+            knowledge=self.knowledge,
+            decision_engine=self.decisions
+        )
         self.vault_path = vault_path
+
+    # ============= HEALTH =============
+
+    def get_health(self) -> dict:
+        """Return system health snapshot (skills, memory, vault, decisions)."""
+        return self.metrics.get_health()
 
     # ============= AUTONOMOUS PROCESSING =============
 
