@@ -169,8 +169,38 @@ class CognitiveMemoryAPI:
         self.stats.record_reflection(filename)
         return {"status": "reflected", "file": str(file_path)}
 
-    def save_to_vault(self, content: str, folder: str = "learnings", filename: str = None):
-        """Save content directly to vault (bypass database)."""
+    def save_to_vault(self, content: str, folder: str = "learnings", filename: str = None,
+                      title: str = None, tags: list = None, links: list = None, memory_type: str = None):
+        """Save content directly to vault with Obsidian formatting (bypass database).
+
+        Args:
+            content: Main markdown content
+            folder: Vault subfolder (learnings, workflows, skills, etc)
+            filename: Optional custom filename (without .md extension)
+            title: Note title (for Obsidian frontmatter)
+            tags: List of tags for organization
+            links: List of related note titles to link to
+            memory_type: Type of memory (workflow, learning, skill, style, failure)
+        """
+        from .obsidian import ObsidianFormatter
+
+        if tags is None:
+            tags = []
+        if links is None:
+            links = []
+
+        # If title provided, use Obsidian formatter
+        if title:
+            return ObsidianFormatter.create_note(
+                content=content,
+                title=title,
+                folder=folder,
+                tags=tags,
+                links=links,
+                memory_type=memory_type or folder
+            )
+
+        # Otherwise, simple file save (legacy behavior)
         vault_path = Path(VAULT_PATH) / folder
         vault_path.mkdir(parents=True, exist_ok=True)
 
@@ -186,3 +216,8 @@ class CognitiveMemoryAPI:
     def get_stats(self):
         """Get memory statistics."""
         return self.stats.summary()
+
+    def generate_moc(self):
+        """Generate Map of Content (index) for Obsidian vault."""
+        from .obsidian import ObsidianFormatter
+        return ObsidianFormatter.create_moc(VAULT_PATH)
