@@ -1,0 +1,33 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Node
+node_modules/
+
+# Environment
+.env
+.env.*
+
+# Vault generated content
+vault/learnings/*
+vault/workflows/*
+vault/styles/*
+vault/prompts/*
+vault/failures/*
+
+# Keep vault structure
+!vault/**/.gitkeep
+
+# Databases
+*.db
+postgres-data/
+
+# Logs
+logs/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
