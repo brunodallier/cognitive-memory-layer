@@ -28,6 +28,8 @@ class MemoryDecisionEngine:
     IMPORTANCE_LOW = 0.3
     SKILL_DUPLICATE_THRESHOLD = 0.85
     MIN_REPETITIONS = 3
+    AUTO_IMPROVE_MIN_APPLICATIONS = 5
+    AUTO_IMPROVE_CONVERGENCE = 3
 
     def __init__(self, memory, skills, knowledge, suggestion, decision_log_file: str = "decision_log.json"):
         self.memory = memory
@@ -36,6 +38,7 @@ class MemoryDecisionEngine:
         self.suggestion = suggestion
         self.embed_model = memory.model if hasattr(memory, "model") else None
         self.decision_log_file = Path(decision_log_file)
+        self.pending_improvements_file = Path("pending_improvements.json")
 
     # ============= ENTRY POINT =============
 
@@ -370,6 +373,242 @@ class MemoryDecisionEngine:
             decisions.append("save_to_knowledge")
 
         return {"status": "processed", "decisions": decisions, "importance": importance}
+
+    # ============= AUTO-EVOLUTION =============
+
+    def auto_merge_skills(self, threshold: float = None) -> list:
+        """Detect duplicate skills and merge them.
+
+        Uses cached embeddings if available (semantic), else Jaccard fallback.
+        Originals moved to .merged/ (recoverable).
+
+        Args:
+            threshold: Cosine similarity threshold (default SKILL_DUPLICATE_THRESHOLD)
+
+        Returns: List of merge results
+        """
+        if threshold is None:
+            threshold = self.SKILL_DUPLICATE_THRESHOLD
+
+        skills_list = self.skills.list_skills()
+        if len(skills_list) < 2:
+            return []
+
+        # Build similarity pairs using embeddings if available
+        embeddings = {}
+        if hasattr(self.skills, "get_all_embeddings"):
+            embeddings = self.skills.get_all_embeddings()
+
+        clusters = self._cluster_similar_skills(skills_list, embeddings, threshold)
+        merges = []
+
+        for cluster in clusters:
+            if len(cluster) < 2:
+                continue
+
+            # Pick name from highest-quality skill in cluster
+            cluster_skills = [s for s in skills_list if s["name"] in cluster]
+            best = max(cluster_skills, key=lambda s: s.get("quality_score", 0.0))
+
+            result = self.skills.merge_skills(
+                names=cluster,
+                merged_name=best["name"]
+            )
+            merges.append(result)
+            self._log_decision({
+                "event_type": "auto_merge",
+                "merged": cluster,
+                "result_name": best["name"]
+            })
+
+        return merges
+
+    def auto_improve_skill(self, name: str, recent_execution: dict) -> dict:
+        """Record a potential improvement insight from a recent successful execution.
+
+        When 3+ pending improvements converge (similar between themselves),
+        the convergent improvement is applied to the skill.
+
+        Args:
+            name: Skill name
+            recent_execution: Dict with task, context, result
+
+        Returns: Action taken
+        """
+        skill = self.skills.apply_skill(name)
+        if skill.get("status") == "error":
+            return {"action": "no_action", "reason": "skill_not_found"}
+
+        applications = skill.get("applications", 0)
+        if applications < self.AUTO_IMPROVE_MIN_APPLICATIONS:
+            return {"action": "wait", "applications": applications,
+                    "needed": self.AUTO_IMPROVE_MIN_APPLICATIONS}
+
+        # Extract candidate insight from execution context
+        insight = self._extract_insight(recent_execution, skill)
+        if not insight:
+            return {"action": "no_insight"}
+
+        # Record pending improvement
+        pending = self._load_pending_improvements()
+        pending.setdefault(name, []).append({
+            "insight": insight,
+            "context": recent_execution.get("context", ""),
+            "timestamp": datetime.now().isoformat()
+        })
+
+        # Check for convergence
+        skill_pendings = pending[name]
+        convergent = self._find_convergent_insight(skill_pendings)
+
+        if convergent and len(convergent) >= self.AUTO_IMPROVE_CONVERGENCE:
+            # Apply: append insight as new step
+            new_steps = list(skill.get("steps", []))
+            new_step = convergent[0]["insight"]
+            if new_step not in new_steps:
+                new_steps.append(new_step)
+
+                # Recreate skill with new step (preserves metrics via merge)
+                self.skills.merge_skills(
+                    names=[name],
+                    merged_name=name,
+                    merged_context=skill.get("context", ""),
+                    merged_steps=new_steps,
+                    merged_tags=skill.get("tags", []) + ["auto-improved"]
+                )
+
+                # Clear pendings for this skill
+                pending[name] = []
+                self._save_pending_improvements(pending)
+
+                self._log_decision({
+                    "event_type": "auto_improve",
+                    "skill": name,
+                    "added_step": new_step
+                })
+
+                return {"action": "improved", "skill": name, "new_step": new_step}
+
+        self._save_pending_improvements(pending)
+        return {"action": "pending", "count": len(skill_pendings)}
+
+    def _cluster_similar_skills(self, skills_list: list, embeddings: dict, threshold: float) -> list:
+        """Group skills into clusters of similar items.
+
+        Returns list of clusters (each cluster is list of skill names).
+        """
+        try:
+            import numpy as np
+            has_numpy = True
+        except ImportError:
+            has_numpy = False
+
+        clusters = []
+        assigned = set()
+
+        for i, s1 in enumerate(skills_list):
+            if s1["name"] in assigned:
+                continue
+
+            cluster = [s1["name"]]
+            for s2 in skills_list[i+1:]:
+                if s2["name"] in assigned:
+                    continue
+
+                sim = self._skill_pair_similarity(s1, s2, embeddings, has_numpy)
+                if sim >= threshold:
+                    cluster.append(s2["name"])
+                    assigned.add(s2["name"])
+
+            if len(cluster) >= 2:
+                assigned.add(s1["name"])
+                clusters.append(cluster)
+
+        return clusters
+
+    def _skill_pair_similarity(self, s1: dict, s2: dict, embeddings: dict, has_numpy: bool) -> float:
+        """Compute similarity between two skills."""
+        f1 = self._name_to_filename(s1["name"])
+        f2 = self._name_to_filename(s2["name"])
+
+        e1 = embeddings.get(f1)
+        e2 = embeddings.get(f2)
+
+        if e1 and e2 and has_numpy:
+            import numpy as np
+            v1 = np.array(e1)
+            v2 = np.array(e2)
+            n1 = float(np.linalg.norm(v1))
+            n2 = float(np.linalg.norm(v2))
+            if n1 == 0 or n2 == 0:
+                return 0.0
+            return float(np.dot(v1, v2)) / (n1 * n2)
+
+        # Jaccard fallback on names only (cheap)
+        w1 = set(s1["name"].lower().split())
+        w2 = set(s2["name"].lower().split())
+        if not w1 or not w2:
+            return 0.0
+        return len(w1 & w2) / len(w1 | w2)
+
+    def _extract_insight(self, execution: dict, skill: dict) -> str:
+        """Extract a candidate new step from execution context.
+
+        Heuristic: look for action-words in context not covered by existing steps.
+        """
+        context = (execution.get("context") or "").strip()
+        if not context or len(context) < 20:
+            return ""
+
+        existing_steps_text = " ".join(skill.get("steps", [])).lower()
+        existing_words = set(existing_steps_text.split())
+
+        # Take first sentence of context
+        for delim in [". ", "\n", "; "]:
+            if delim in context:
+                first = context.split(delim, 1)[0].strip()
+                if first and len(first) > 15:
+                    candidate_words = set(first.lower().split())
+                    novelty = len(candidate_words - existing_words) / max(1, len(candidate_words))
+                    if novelty > 0.5:
+                        return first
+        return ""
+
+    def _find_convergent_insight(self, pendings: list) -> list:
+        """Find pending insights that are similar to each other (convergence)."""
+        if len(pendings) < self.AUTO_IMPROVE_CONVERGENCE:
+            return []
+
+        # Use Jaccard for cheap convergence detection
+        for i, p1 in enumerate(pendings):
+            similar_to_p1 = [p1]
+            w1 = set(p1["insight"].lower().split())
+            if not w1:
+                continue
+            for p2 in pendings[i+1:]:
+                w2 = set(p2["insight"].lower().split())
+                if not w2:
+                    continue
+                jaccard = len(w1 & w2) / len(w1 | w2)
+                if jaccard >= 0.6:
+                    similar_to_p1.append(p2)
+            if len(similar_to_p1) >= self.AUTO_IMPROVE_CONVERGENCE:
+                return similar_to_p1
+        return []
+
+    def _name_to_filename(self, name: str) -> str:
+        return name.lower().replace(" ", "_").replace("/", "_")
+
+    def _load_pending_improvements(self) -> dict:
+        if not self.pending_improvements_file.exists():
+            return {}
+        try:
+            return json.loads(self.pending_improvements_file.read_text())
+        except (json.JSONDecodeError, IOError):
+            return {}
+
+    def _save_pending_improvements(self, pending: dict):
+        self.pending_improvements_file.write_text(json.dumps(pending, indent=2))
 
     # ============= HELPERS =============
 

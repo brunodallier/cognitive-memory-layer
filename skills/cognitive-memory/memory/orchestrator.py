@@ -21,7 +21,9 @@ class MemoryOrchestrator:
 
     def __init__(self, vault_path: str = VAULT_PATH):
         self.memory = MemoryLayer()
-        self.skills = SkillManager(vault_path)
+        # Share embed_model with SkillManager so skills get cached embeddings
+        embed_model = getattr(self.memory, "model", None)
+        self.skills = SkillManager(vault_path, embed_model=embed_model)
         self.knowledge = KnowledgeLayer(vault_path)
         self.suggestion = SkillSuggestionEngine()
         self.decisions = MemoryDecisionEngine(
@@ -91,19 +93,35 @@ class MemoryOrchestrator:
         """Manually create a skill (bypasses decision engine)."""
         return self.skills.create_skill(name, context, steps, tags=tags)
 
-    def apply_skill(self, name: str, log_application: bool = True):
-        """Apply a skill. Logs application as execution event."""
-        skill = self.skills.apply_skill(name)
+    def apply_skill(self, name: str, success: bool = True, log_application: bool = True):
+        """Apply a skill. Updates metrics and optionally logs as execution.
+
+        Args:
+            name: Skill name
+            success: Whether the application succeeded (updates metrics)
+            log_application: Whether to log as execution event
+        """
+        skill = self.skills.apply_skill(name, success=success)
 
         if log_application and skill.get("status") != "error":
             self.process_execution(
                 task=f"apply_skill_{name}",
                 context=f"Applied skill: {name}",
                 result={"steps": len(skill.get("steps", []))},
-                success=True
+                success=success
             )
 
         return skill
+
+    # ============= AUTO-EVOLUTION =============
+
+    def auto_merge_skills(self, threshold: float = 0.85):
+        """Detect and merge duplicate skills."""
+        return self.decisions.auto_merge_skills(threshold)
+
+    def auto_improve_skill(self, name: str, recent_execution: dict):
+        """Record improvement insight; applies when convergence reached."""
+        return self.decisions.auto_improve_skill(name, recent_execution)
 
     def delete_skill(self, name: str):
         return self.skills.delete_skill(name)
