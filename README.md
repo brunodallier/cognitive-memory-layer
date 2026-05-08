@@ -1,195 +1,117 @@
 # cognitive-memory-layer
 
-Persistent cognitive memory system for AI agents.
+> Installable cognitive memory skill for AI agents.
+
+Adds semantic retrieval, reflection loops, procedural learning, contextual reuse, and persistent cognitive accumulation to any AI runtime.
 
 ---
 
-## Includes Cognitive Behavior System
+# What This Is
 
-This repository also provides:
+This is not a framework, not an agent, and not a runtime.
 
-- a reusable cognitive workflow
-- reflection-loop architecture
-- procedural memory patterns
-- retrieval strategies
-- a persistent cognition system prompt
+It is a **cognitive memory skill** that can be plugged into existing AI systems to provide long-term memory capabilities.
 
-See:
-
-```text
-vault/prompts/cognitive-system-prompt.md
-```
-
-For the full cognitive workflow specification.
-
-A lightweight, modular, local-first architecture for building agents capable of:
+It enhances agents with:
 
 - semantic memory
-- hybrid retrieval
-- procedural learning
+- procedural memory
 - reflection loops
-- reusable workflows
-- contextual memory injection
-
-Without heavy orchestration frameworks or unnecessary infrastructure.
+- contextual retrieval
+- workflow reuse
+- long-term learning accumulation
 
 ---
 
-# Philosophy
+# Core Idea
 
-This project focuses on:
+Most AI systems only operate on short-term context.
 
-- simplicity
-- modularity
-- local-first architecture
-- persistent cognition
-- low coupling
-- reproducibility
-- lightweight infrastructure
+This skill enables:
 
-The goal is NOT:
+> persistent cognitive evolution through memory.
 
-> "a chatbot with memory"
+The system improves over time by storing and reusing:
 
-The goal is:
-
-> persistent cognitive systems that accumulate reusable knowledge over time.
+- workflows
+- decisions
+- patterns
+- failures
+- successful strategies
 
 ---
 
 # Features
 
-## Persistent Semantic Memory
+## Semantic Memory
 
-- PostgreSQL
-- pgvector
-- semantic embeddings
-- vector similarity search
+Stores and retrieves meaning-based information using embeddings.
 
----
-
-## Hybrid Retrieval
-
-Combines:
-
-- semantic similarity
-- PostgreSQL full-text search
-
----
-
-## Reflection Loop
-
-After important executions:
-
-- summarize workflows
-- extract reusable patterns
-- consolidate learnings
-- save procedural memory
+- semantic search
+- contextual recall
+- similarity matching
 
 ---
 
 ## Procedural Memory
 
-Stores:
+Stores reusable execution patterns:
 
-- reusable workflows
-- effective styles
-- useful prompts
-- procedural learnings
-- important failures
-
----
-
-## Obsidian Vault Integration
-
-Human-readable persistent knowledge base.
-
-```text
-vault/
-├── skills/
-├── prompts/
-├── workflows/
-├── styles/
-├── learnings/
-└── failures/
-```
+- workflows
+- strategies
+- processes
+- solutions
 
 ---
 
-# Architecture
+## Reflection Loop
 
-```text
-User Request
-↓
-Memory Retrieval
-↓
-Context Injection
-↓
-Agent Execution
-↓
-Reflection Loop
-↓
-Memory Save
-↓
-Vault Knowledge Base
-```
+After execution, the system can:
+
+- analyze output
+- extract patterns
+- store improvements
+- save failures
+- refine future behavior
 
 ---
 
-# Project Structure
+## Contextual Retrieval
 
-```text
-cognitive-memory-layer/
-├── memory/
-├── vault/
-├── postgres/
-├── scripts/
-├── examples/
-├── compose.yml
-├── requirements.txt
-├── README.md
-├── LICENSE
-├── .gitignore
-└── .env.example
-```
+Before execution, the system retrieves:
+
+- similar past tasks
+- relevant workflows
+- prior decisions
+- related failures
 
 ---
 
-# Quick Start
+## Agent Agnostic Design
 
-## Start PostgreSQL + pgvector
+This skill works with any AI runtime:
+
+- Claude Code
+- Goose
+- Codex
+- Aider
+- custom agents
+
+No vendor lock-in.
+
+---
+
+# Installation
+
+Clone the repository:
 
 ```bash
-docker compose -f compose.yml up -d
+git clone https://github.com/brunodallier/cognitive-memory-layer.git
 ```
 
 ---
 
-## Create virtual environment
-
-```bash
-python3 -m venv .venv
-```
-
----
-
-## Activate environment
-
-Linux/macOS:
-
-```bash
-source .venv/bin/activate
-```
-
-Windows:
-
-```powershell
-.venv\Scripts\activate
-```
-
----
-
-## Install dependencies
+Install dependencies:
 
 ```bash
 pip install -r requirements.txt
@@ -197,51 +119,107 @@ pip install -r requirements.txt
 
 ---
 
-# Cognitive Workflow
+Install the cognitive memory skill:
+
+```bash
+python skills/cognitive-memory/install.py
+```
+
+This will automatically:
+
+- create vault structure
+- initialize memory folders
+- install cognitive system prompt
+- prepare procedural memory system
+
+---
+
+# Skill Structure
 
 ```text
-retrieve
-→ reflect
-→ learn
-→ reuse
+skills/
+└── cognitive-memory/
+    ├── SKILL.md
+    ├── install.py
+    ├── memory/
+    │   ├── embed.py
+    │   ├── reflection.py
+    │   ├── retrieval_engine.py
+    │   ├── retrieve_hybrid.py
+    │   ├── save_memory.py
+    │   └── save_to_vault.py
+    └── prompts/
+        └── cognitive-system-prompt.md
 ```
 
 ---
 
-# Design Goals
+# Cognitive Flow
 
-This project intentionally avoids:
-
-- giant frameworks
-- heavy orchestration
-- unnecessary microservices
-- complex multi-agent systems
-- vendor lock-in
+```text
+retrieve → execute → reflect → store → reuse
+```
 
 ---
 
-# Agent Agnostic
+# Behavior Model
 
-This system is designed to integrate with:
+The system continuously improves by:
 
-- OpenClaude
-- Claude Code
-- Goose
-- Codex
-- Aider
-- custom runtimes
+1. retrieving relevant memory
+2. executing with context
+3. reflecting on outcome
+4. storing improvements
+5. reusing knowledge in future tasks
 
 ---
 
-# Security
+# Philosophy
 
-The repository intentionally ignores:
+This project is built on:
 
-- vault memory contents
-- local databases
-- embeddings data
-- environment secrets
-- local runtime artifacts
+- long-term memory over short-term context
+- procedural intelligence over raw responses
+- reuse over recomputation
+- reflection over repetition
+- simplicity over complexity
+
+---
+
+# What This Is NOT
+
+This is NOT:
+
+- a chatbot framework
+- an agent runtime
+- a multi-agent system
+- a workflow engine
+- a product backend
+
+---
+
+# What This IS
+
+This IS:
+
+> a cognitive enhancement layer for AI agents.
+
+---
+
+# Output of Installation
+
+After installation, the system creates:
+
+```text
+vault/
+├── workflows/
+├── learnings/
+├── failures/
+├── styles/
+└── prompts/
+```
+
+These folders represent persistent cognitive memory.
 
 ---
 
