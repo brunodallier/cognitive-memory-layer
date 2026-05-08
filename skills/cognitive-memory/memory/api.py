@@ -12,6 +12,7 @@ from .config import (
 from .stats import MemoryStats
 from .skills import SkillManager
 from .pattern_detector import PatternDetector
+from .obsidian_sync import ObsidianSync
 
 
 class CognitiveMemoryAPI:
@@ -20,6 +21,7 @@ class CognitiveMemoryAPI:
         self.stats = MemoryStats()
         self.skills = SkillManager(VAULT_PATH)
         self.patterns = PatternDetector()
+        self.obsidian = ObsidianSync(VAULT_PATH)
 
     def _get_connection(self):
         return psycopg.connect(
@@ -315,3 +317,55 @@ class CognitiveMemoryAPI:
     def get_execution_summary(self):
         """Get summary of all executions and patterns."""
         return self.patterns.get_execution_summary()
+
+    # ============= OBSIDIAN INTEGRATION =============
+
+    def open_vault(self):
+        """Open Obsidian Desktop with the vault."""
+        return self.obsidian.open_vault()
+
+    def open_skill(self, name: str, version: int = None):
+        """Open a specific skill in Obsidian Desktop.
+
+        Args:
+            name: Skill name
+            version: Optional specific version (latest if not specified)
+        """
+        return self.obsidian.open_skill(name, version)
+
+    def open_note(self, note_path: str):
+        """Open a note file in Obsidian Desktop.
+
+        Args:
+            note_path: Relative path from vault (e.g., "learnings/my_note.md")
+        """
+        return self.obsidian.open_note(note_path)
+
+    def open_moc(self):
+        """Open Map of Content (index) in Obsidian Desktop."""
+        return self.obsidian.open_moc()
+
+    def sync_obsidian(self):
+        """Detect and sync changes from Obsidian Desktop.
+
+        Returns: Changed files (modified, new, deleted).
+        """
+        return self.obsidian.sync_from_obsidian()
+
+    def setup_obsidian(self):
+        """Setup Obsidian vault with proper configuration."""
+        return self.obsidian.create_obsidian_config()
+
+    def get_vault_graph(self):
+        """Get graph visualization data of vault connections.
+
+        Shows relationships between skills, learnings, etc.
+        """
+        return self.obsidian.get_vault_graph()
+
+    def export_graph(self, output_file: str = "graph.json"):
+        """Export vault graph for external visualization.
+
+        Can be used with Obsidian plugins or other tools.
+        """
+        return self.obsidian.export_graph_json(output_file)
