@@ -1,66 +1,31 @@
-from sentence_transformers import SentenceTransformer
-import psycopg
+from .api import CognitiveMemoryAPI
 
-model = SentenceTransformer("all-MiniLM-L6-v2")
 
-query = "neon cinematic animation"
+def retrieve_hybrid_demo():
+    """Demo: Retrieve memories using hybrid search."""
+    api = CognitiveMemoryAPI()
 
-query_embedding = model.encode(query).tolist()
+    query = "how to refactor legacy code safely"
 
-conn = psycopg.connect(
-    host="ai-postgres",
-    dbname="agent_memory",
-    user="agent",
-    password="agent"
-)
+    results = api.retrieve(query, limit=5)
 
-cur = conn.cursor()
+    print("\nHybrid Retrieval Results:\n")
 
-cur.execute(
-    """
-    SELECT
-        title,
-        summary,
+    if not results:
+        print("No memories found.")
+        return
 
-        1 - (embedding <=> %s::vector) AS semantic_score,
+    for memory in results:
+        print(f"Type: {memory['type']}")
+        print(f"Title: {memory['title']}")
+        print(f"Summary: {memory['summary']}")
+        print(f"Semantic Score: {memory['semantic_score']:.4f}")
+        print(f"Text Score: {memory['text_score']:.4f}")
+        print("-" * 40)
 
-        ts_rank(
-            search_vector,
-            plainto_tsquery('english', %s)
-        ) AS text_score
+    stats = api.get_stats()
+    print(f"\nMemory Stats: {stats['retrievals']} retrievals total")
 
-    FROM memories
 
-    ORDER BY
-        (
-            (1 - (embedding <=> %s::vector)) * 0.7
-            +
-            ts_rank(
-                search_vector,
-                plainto_tsquery('english', %s)
-            ) * 0.3
-        ) DESC
-
-    LIMIT 5
-    """,
-    (
-        query_embedding,
-        query,
-        query_embedding,
-        query
-    )
-)
-
-results = cur.fetchall()
-
-print("\nHybrid Retrieval Results:\n")
-
-for row in results:
-    print(f"Title: {row[0]}")
-    print(f"Summary: {row[1]}")
-    print(f"Semantic Score: {row[2]:.4f}")
-    print(f"Text Score: {row[3]:.4f}")
-    print("-" * 40)
-
-cur.close()
-conn.close()
+if __name__ == "__main__":
+    retrieve_hybrid_demo()

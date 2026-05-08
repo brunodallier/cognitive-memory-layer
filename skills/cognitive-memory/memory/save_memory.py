@@ -1,48 +1,26 @@
-from sentence_transformers import SentenceTransformer
-import psycopg
+from .api import CognitiveMemoryAPI
 
-model = SentenceTransformer("all-MiniLM-L6-v2")
 
-text = """
-Cyberpunk neon motion workflow with cinematic camera drift
+def save_memory_demo():
+    """Demo: Save a memory using the API."""
+    api = CognitiveMemoryAPI()
+
+    content = """
+Code refactoring workflow: when approaching legacy code, first map dependencies,
+extract reusable units, write tests for each unit, then refactor incrementally.
+This approach reduces risk and maintains code quality throughout.
 """
 
-embedding = model.encode(text).tolist()
-
-conn = psycopg.connect(
-    host="ai-postgres",
-    dbname="agent_memory",
-    user="agent",
-    password="agent"
-)
-
-cur = conn.cursor()
-
-cur.execute(
-    """
-    INSERT INTO memories (
-        type,
-        title,
-        content,
-        summary,
-        tags,
-        embedding
+    result = api.save(
+        content=content,
+        memory_type="workflow",
+        title="Incremental Code Refactoring",
+        summary="Safe refactoring approach for legacy code",
+        tags=["refactoring", "workflow", "code-quality"]
     )
-    VALUES (%s, %s, %s, %s, %s, %s)
-    """,
-    (
-        "workflow",
-        "Cyberpunk Workflow",
-        text,
-        "Cinematic neon motion workflow",
-        ["cyberpunk", "motion", "neon"],
-        embedding
-    )
-)
 
-conn.commit()
+    print(f"Result: {result}")
 
-print("Memory saved successfully!")
 
-cur.close()
-conn.close()
+if __name__ == "__main__":
+    save_memory_demo()

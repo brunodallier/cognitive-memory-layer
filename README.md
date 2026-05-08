@@ -1,228 +1,281 @@
 # cognitive-memory-layer
 
-> Installable cognitive memory skill for AI agents.
+> Persistent cognitive memory skill for AI agents with semantic search, procedural learning, and reflection loops.
 
-Adds semantic retrieval, reflection loops, procedural learning, contextual reuse, and persistent cognitive accumulation to any AI runtime.
-
----
-
-# What This Is
-
-This is not a framework, not an agent, and not a runtime.
-
-It is a **cognitive memory skill** that can be plugged into existing AI systems to provide long-term memory capabilities.
-
-It enhances agents with:
-
-- semantic memory
-- procedural memory
-- reflection loops
-- contextual retrieval
-- workflow reuse
-- long-term learning accumulation
+Enables AI systems to retrieve knowledge, reflect on outcomes, and improve over time through accumulated experience.
 
 ---
 
-# Core Idea
+## ✨ What This Is
 
-Most AI systems only operate on short-term context.
+A **cognitive memory enhancement layer** that plugs into existing AI agents to provide:
 
-This skill enables:
+✓ Semantic memory (embeddings-based retrieval)  
+✓ Procedural memory (reusable workflows)  
+✓ Reflection loops (extract learnings after tasks)  
+✓ Hybrid search (70% semantic + 30% full-text)  
+✓ Automatic deduplication (>75% similarity)  
+✓ Memory statistics tracking  
+✓ File-based vault (git-friendly)  
+✓ API + direct vault access  
 
-> persistent cognitive evolution through memory.
-
-The system improves over time by storing and reusing:
-
-- workflows
-- decisions
-- patterns
-- failures
-- successful strategies
-
----
-
-# Features
-
-## Semantic Memory
-
-Stores and retrieves meaning-based information using embeddings.
-
-- semantic search
-- contextual recall
-- similarity matching
+Not a framework, not a runtime — **just memory**.
 
 ---
 
-## Procedural Memory
+## 🎯 Core Idea
 
-Stores reusable execution patterns:
+> Most AI systems only operate on short-term context.
 
-- workflows
-- strategies
-- processes
-- solutions
+This skill transforms agents from **"one-shot executors"** into **"persistent procedural intelligence systems"**.
 
----
-
-## Reflection Loop
-
-After execution, the system can:
-
-- analyze output
-- extract patterns
-- store improvements
-- save failures
-- refine future behavior
+The agent becomes smarter with each task through accumulated knowledge:
+- Workflows you've proven effective
+- Patterns you've discovered
+- Failures you've learned from
+- Strategies that worked
 
 ---
 
-## Contextual Retrieval
+## 🚀 Quick Start
 
-Before execution, the system retrieves:
-
-- similar past tasks
-- relevant workflows
-- prior decisions
-- related failures
-
----
-
-## Agent Agnostic Design
-
-This skill works with any AI runtime:
-
-- Claude Code
-- Goose
-- Codex
-- Aider
-- custom agents
-
-No vendor lock-in.
-
----
-
-# Installation
-
-Clone the repository:
+### Installation
 
 ```bash
 git clone https://github.com/brunodallier/cognitive-memory-layer.git
-```
-
----
-
-Install dependencies:
-
-```bash
+cd cognitive-memory-layer
 pip install -r requirements.txt
-```
-
----
-
-Install the cognitive memory skill:
-
-```bash
 python skills/cognitive-memory/install.py
 ```
 
-This will automatically:
+### Basic Usage
 
-- create vault structure
-- initialize memory folders
-- install cognitive system prompt
-- prepare procedural memory system
+```python
+from skills.cognitive_memory.memory.api import CognitiveMemoryAPI
+
+api = CognitiveMemoryAPI()
+
+# Retrieve relevant memories
+memories = api.retrieve("how to optimize database queries")
+
+# Execute your task using retrieved context...
+
+# Save what you learned
+api.save(
+    content="...",
+    memory_type="workflow",
+    title="Query Optimization Steps",
+    tags=["performance", "database"]
+)
+```
+
+See [USAGE.md](skills/cognitive-memory/USAGE.md) for detailed examples.
 
 ---
 
-# Skill Structure
+## 📚 Features
 
-```text
-skills/
-└── cognitive-memory/
-    ├── SKILL.md
-    ├── install.py
-    ├── memory/
-    │   ├── embed.py
-    │   ├── reflection.py
-    │   ├── retrieval_engine.py
-    │   ├── retrieve_hybrid.py
-    │   ├── save_memory.py
-    │   └── save_to_vault.py
-    └── prompts/
-        └── cognitive-system-prompt.md
+### Semantic Retrieval
+Hybrid search combining embeddings + full-text:
+```python
+memories = api.retrieve(query, limit=5, memory_type="workflow")
+```
+
+### Procedural Memory
+Store reusable workflows and patterns:
+```python
+api.save(content, memory_type="workflow", title="...", tags=[...])
+```
+
+### Reflection & Learning
+Extract insights after task completion:
+```python
+api.reflect(workflow_summary, extraction, memory_type="learning")
+```
+
+### Deduplication
+Automatically skip similar memories (>75% semantic similarity).
+
+### Statistics
+Track memory usage and growth:
+```python
+stats = api.get_stats()
+# {"retrievals": 42, "saves": 15, "deduped": 3, "memory_types": {...}}
 ```
 
 ---
 
-# Cognitive Flow
+## 🏗️ Architecture
 
-```text
-retrieve → execute → reflect → store → reuse
 ```
+skills/cognitive-memory/
+├── SKILL.md              # Feature documentation
+├── USAGE.md              # Usage guide with examples
+├── install.py            # Setup script
+├── prompts/
+│   └── cognitive-system-prompt.md    # AI system prompt
+└── memory/
+    ├── api.py            # Main API (use this!)
+    ├── config.py         # Configuration
+    ├── stats.py          # Statistics tracking
+    ├── retrieval_engine.py
+    ├── save_memory.py
+    ├── reflection.py
+    ├── save_to_vault.py
+    └── __init__.py
 
----
-
-# Behavior Model
-
-The system continuously improves by:
-
-1. retrieving relevant memory
-2. executing with context
-3. reflecting on outcome
-4. storing improvements
-5. reusing knowledge in future tasks
-
----
-
-# Philosophy
-
-This project is built on:
-
-- long-term memory over short-term context
-- procedural intelligence over raw responses
-- reuse over recomputation
-- reflection over repetition
-- simplicity over complexity
-
----
-
-# What This Is NOT
-
-This is NOT:
-
-- a chatbot framework
-- an agent runtime
-- a multi-agent system
-- a workflow engine
-- a product backend
-
----
-
-# What This IS
-
-This IS:
-
-> a cognitive enhancement layer for AI agents.
-
----
-
-# Output of Installation
-
-After installation, the system creates:
-
-```text
-vault/
-├── workflows/
+vault/                     # Persistent knowledge base (created by install)
 ├── learnings/
+├── workflows/
 ├── failures/
 ├── styles/
+├── skills/
 └── prompts/
 ```
 
-These folders represent persistent cognitive memory.
+---
+
+## 🔄 Cognitive Workflow
+
+```
+Before Task:  RETRIEVE → relevant memories
+During Task:  EXECUTE → using context
+After Task:   REFLECT → extract learnings
+             STORE → save to vault
+Next Task:    REUSE → knowledge compounds
+```
 
 ---
 
-# License
+## ⚙️ Configuration
+
+Environment variables customize behavior:
+
+```bash
+export POSTGRES_HOST=ai-postgres              # DB host
+export EMBEDDING_MODEL=all-MiniLM-L6-v2      # Embedding model
+export HYBRID_SEMANTIC_WEIGHT=0.7            # Search balance
+export SIMILARITY_THRESHOLD=0.75             # Dedup threshold
+export RETRIEVAL_LIMIT=5                     # Results per query
+```
+
+See [config.py](skills/cognitive-memory/memory/config.py) for all options.
+
+---
+
+## 📊 Memory Statistics
+
+The system tracks:
+- Total retrievals
+- Total saves by type
+- Deduplication events
+- Memory composition
+
+Output: `.memory_stats.json`
+
+```json
+{
+  "retrievals": 42,
+  "saves": 15,
+  "deduped": 3,
+  "memory_types": {
+    "workflow": 8,
+    "learning": 5,
+    "failure": 2
+  },
+  "last_retrieval": "2026-05-08T14:23:45.123456"
+}
+```
+
+---
+
+## 🎓 Philosophy
+
+Built on:
+- **Long-term memory** over short-term context
+- **Procedural knowledge** over raw outputs
+- **Reuse** over recomputation
+- **Reflection** over repetition
+- **Simplicity** over complexity
+
+---
+
+## 🔌 Integration
+
+Works with any AI agent:
+- Claude Code
+- Goose
+- Custom agents
+- LLM applications
+
+No vendor lock-in. Just memory.
+
+---
+
+## 📖 Documentation
+
+- [SKILL.md](skills/cognitive-memory/SKILL.md) — Feature overview & API reference
+- [USAGE.md](skills/cognitive-memory/USAGE.md) — Detailed usage examples
+- [System Prompt](skills/cognitive-memory/prompts/cognitive-system-prompt.md) — AI instructions
+- [API Source](skills/cognitive-memory/memory/api.py) — Implementation
+
+---
+
+## 💾 What You Get
+
+After installation:
+
+```
+vault/                    # Your persistent knowledge base
+├── learnings/           # Insights and patterns
+├── workflows/           # Proven procedures
+├── failures/            # Lessons learned
+├── styles/              # Conventions & preferences
+├── skills/              # Techniques
+└── prompts/             # Useful instructions
+```
+
+All files are markdown — git-friendly, human-readable, versionable.
+
+---
+
+## 🚧 What This Is NOT
+
+- Not a chatbot framework
+- Not an agent runtime
+- Not a multi-agent system
+- Not a workflow engine
+- Not a database product
+
+It's a **memory layer** you control.
+
+---
+
+## 📈 Growth Over Time
+
+Week 1: Build initial workflows  
+Week 2: Apply and refine patterns  
+Week 3: Accumulate learnings  
+Week 4+: Compound improvements emerge  
+
+The more you use it, the more intelligent your agent becomes.
+
+---
+
+## 📝 License
 
 MIT
+
+---
+
+## 🔗 Inspired By
+
+[Hermes Agent](https://hermes-agent.nousresearch.com/) — retrieve → reflect → act
+
+---
+
+## 🤝 For Personal Use
+
+This is optimized for individual agent enhancement and personal knowledge accumulation.
+
+Want to contribute or adapt? Open an issue or PR!

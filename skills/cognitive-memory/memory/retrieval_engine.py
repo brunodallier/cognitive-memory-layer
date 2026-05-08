@@ -1,87 +1,42 @@
-from sentence_transformers import SentenceTransformer
-import psycopg
-
-model = SentenceTransformer("all-MiniLM-L6-v2")
+from .api import CognitiveMemoryAPI
 
 
-def retrieve_memories(query, limit=5):
+def retrieve_memories(query: str, limit: int = 5, memory_type: str = None):
+    """Retrieve memories using the cognitive memory API.
 
-    query_embedding = model.encode(query).tolist()
+    Args:
+        query: The search query
+        limit: Maximum number of results (default: 5)
+        memory_type: Optional filter by memory type (workflow, learning, failure, etc)
 
-    conn = psycopg.connect(
-        host="ai-postgres",
-        dbname="agent_memory",
-        user="agent",
-        password="agent"
-    )
+    Returns:
+        List of memories with scores
+    """
+    api = CognitiveMemoryAPI()
+    return api.retrieve(query, limit=limit, memory_type=memory_type)
 
-    cur = conn.cursor()
 
-    cur.execute(
-        """
-        SELECT
-            type,
-            title,
-            summary,
-
-            1 - (embedding <=> %s::vector) AS semantic_score,
-
-            ts_rank(
-                search_vector,
-                plainto_tsquery('english', %s)
-            ) AS text_score
-
-        FROM memories
-
-        ORDER BY
-            (
-                (1 - (embedding <=> %s::vector)) * 0.7
-                +
-                ts_rank(
-                    search_vector,
-                    plainto_tsquery('english', %s)
-                ) * 0.3
-            ) DESC
-
-        LIMIT %s
-        """,
-        (
-            query_embedding,
-            query,
-            query_embedding,
-            query,
-            limit
-        )
-    )
-
-    results = cur.fetchall()
-
-    cur.close()
-    conn.close()
-
-    memories = []
-
-    for row in results:
-
-        memories.append({
-            "type": row[0],
-            "title": row[1],
-            "summary": row[2],
-            "semantic_score": float(row[3]),
-            "text_score": float(row[4])
-        })
-
-    return memories
+def get_memory_stats():
+    """Get current memory statistics."""
+    api = CognitiveMemoryAPI()
+    return api.get_stats()
 
 
 if __name__ == "__main__":
-
-    results = retrieve_memories(
-        "cinematic neon cyberpunk animation"
-    )
+    results = retrieve_memories("best practices for code review")
 
     print("\nRetrieved Memories:\n")
 
-    for memory in results:
+    if not results:
+        print("No memories found.")
+    else:
+        for memory in results:
+            print(f"[{memory['type'].upper()}] {memory['title']}")
+            print(f"  Summary: {memory['summary']}")
+            print(f"  Scores: semantic={memory['semantic_score']:.3f}, text={memory['text_score']:.3f}")
+            print()
 
-        print(memory)
+    stats = get_memory_stats()
+    print(f"Total Retrievals: {stats['retrievals']}")
+    print(f"Total Saves: {stats['saves']}")
+    print(f"Deduped: {stats['deduped']}")

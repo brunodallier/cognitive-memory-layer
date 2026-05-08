@@ -1,31 +1,38 @@
-from pathlib import Path
-from datetime import datetime
+from .api import CognitiveMemoryAPI
 
-title = "Cyberpunk Reflection"
 
-content = """
-# Cyberpunk Reflection
+def save_to_vault_demo():
+    """Demo: Save content directly to vault (bypass database)."""
+    api = CognitiveMemoryAPI()
 
-## Learning
+    content = """# Code Review Best Practices
 
-Neon lighting combined with cinematic camera drift
-creates strong visual quality for cyberpunk scenes.
+## Checklist
 
-## Recommendation
+- Review database queries for N+1 problems
+- Check error handling and logging
+- Verify function complexity (cyclomatic)
+- Look for security vulnerabilities
+- Ensure tests cover edge cases
 
-Reuse this pattern in future cyberpunk workflows.
+## Pattern
+
+When reviewing code, prioritize:
+1. Correctness
+2. Performance
+3. Maintainability
+4. Security
+5. Style consistency
 """
 
-timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    result = api.save_to_vault(
+        content=content,
+        folder="learnings",
+        filename="code_review_checklist.md"
+    )
 
-filename = f"{timestamp}_cyberpunk_reflection.md"
+    print(f"Saved to vault: {result}")
 
-vault_path = Path("vault/learnings")
 
-vault_path.mkdir(parents=True, exist_ok=True)
-
-file_path = vault_path / filename
-
-file_path.write_text(content)
-
-print(f"Saved to vault: {file_path}")
+if __name__ == "__main__":
+    save_to_vault_demo()

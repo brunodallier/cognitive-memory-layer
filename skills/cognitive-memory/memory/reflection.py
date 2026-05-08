@@ -1,56 +1,30 @@
-from sentence_transformers import SentenceTransformer
-import psycopg
+from .api import CognitiveMemoryAPI
 
-model = SentenceTransformer("all-MiniLM-L6-v2")
 
-workflow_text = """
-Created a cyberpunk cinematic animation
-using neon lighting, slow camera drift,
-and motion blur transitions.
+def save_reflection_demo():
+    """Demo: Save a reflection after task completion."""
+    api = CognitiveMemoryAPI()
+
+    workflow_summary = """
+Completed a code review session with focus on performance optimization.
+Reviewed 3 pull requests, identified bottlenecks in database queries,
+and documented best practices for team.
 """
 
-reflection = """
-Neon lighting combined with cinematic camera drift
-creates strong visual quality for cyberpunk scenes.
-This pattern should be reused in future workflows.
+    extraction = """
+Pattern: When reviewing code, always check database query complexity first.
+N+1 queries are the most common performance issue in modern applications.
+Adding indexes and query optimization can yield 10-100x improvements.
+Recommendation: Create a checklist for future code reviews.
 """
 
-embedding = model.encode(reflection).tolist()
+    result = api.reflect(workflow_summary, extraction, memory_type="learning")
 
-conn = psycopg.connect(
-    host="ai-postgres",
-    dbname="agent_memory",
-    user="agent",
-    password="agent"
-)
+    print(f"Reflection saved: {result}")
 
-cur = conn.cursor()
+    stats = api.get_stats()
+    print(f"Memory Stats: {stats}")
 
-cur.execute(
-    """
-    INSERT INTO memories (
-        type,
-        title,
-        content,
-        summary,
-        tags,
-        embedding
-    )
-    VALUES (%s, %s, %s, %s, %s, %s)
-    """,
-    (
-        "learning",
-        "Cyberpunk Reflection",
-        workflow_text,
-        reflection,
-        ["reflection", "cyberpunk", "cinematic"],
-        embedding
-    )
-)
 
-conn.commit()
-
-print("Reflection saved successfully!")
-
-cur.close()
-conn.close()
+if __name__ == "__main__":
+    save_reflection_demo()
